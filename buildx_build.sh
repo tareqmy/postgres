@@ -7,14 +7,16 @@
 docker buildx create --use --name multi-builder
 docker buildx inspect --bootstrap
 
+IMAGE="${IMAGE:-ghcr.io/siriustelefonix/postgres}"
+
 # build and push multi-platform image
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t tareqmy/postgres:latest \
+  -t "${IMAGE}:latest" \
   --push .
 
 # build and push multi-platform image with tag
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t tareqmy/postgres:${TAG} \
+  -t "${IMAGE}:${TAG}" \
   --push .
