@@ -2,8 +2,8 @@ FROM postgres:17.5
 LABEL creator="Tareq Mohammad Yousuf"
 LABEL email="tareq.y@gmail.com"
 
-# Install gosu (used by official postgres image to drop root)
-RUN apt-get update && apt-get install -y gosu && rm -rf /var/lib/apt/lists/*
+# Install gosu only if absent from the base image
+RUN command -v gosu >/dev/null 2>&1 || (apt-get update && apt-get install -y --no-install-recommends gosu && rm -rf /var/lib/apt/lists/*)
 
 # Copy scripts
 COPY ./scripts/*.sh /

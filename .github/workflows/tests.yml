@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Shell syntax & ShellCheck
+        run: |
+          for f in scripts/*.sh scripts/initdb/*.sh *.sh; do
+            [ -f "$f" ] || continue
+            bash -n "$f"
+          done
+          shellcheck -S error scripts/*.sh scripts/initdb/*.sh
+
+      - name: Build image
+        run: docker build -t postgres-ci:test .
+
+      - name: Trivy image vulnerability scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'postgres-ci:test'
+          format: 'table'
+          output: 'trivy-image.txt'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Publish Trivy summary
+        if: always()
+        run: |
+          {
+            echo "## Trivy Image Scan (CRITICAL / HIGH, fixable)"
+            echo '```'
+            cat trivy-image.txt 2>/dev/null || echo "No Trivy output produced."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
