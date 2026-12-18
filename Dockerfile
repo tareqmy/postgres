@@ -1,4 +1,4 @@
-FROM postgres:17.5
+FROM postgres:17.11
 LABEL creator="Tareq Mohammad Yousuf"
 LABEL email="tareq.y@gmail.com"
 
