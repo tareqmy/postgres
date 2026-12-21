@@ -65,6 +65,7 @@ jobs:
             type=raw,value=latest
 
       - name: Build and push
+        id: push
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -75,3 +76,42 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          sbom: true
+          provenance: mode=max
+
+      - name: Trivy image scan (postgres, CRITICAL/HIGH summary)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          scan-type: 'image'
+          image-ref: 'ghcr.io/siriustelefonix/postgres@${{ steps.push.outputs.digest }}'
+          format: 'table'
+          output: 'trivy-image-postgres.txt'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Trivy image gate (postgres, CRITICAL fixable)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          scan-type: 'image'
+          image-ref: 'ghcr.io/siriustelefonix/postgres@${{ steps.push.outputs.digest }}'
+          format: 'table'
+          severity: 'CRITICAL'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Publish Trivy image summary
+        if: always()
+        run: |
+          {
+            echo "## Trivy Image Scan — postgres (CRITICAL / HIGH, fixable)"
+            echo '```'
+            cat trivy-image-postgres.txt 2>/dev/null || echo "No Trivy output produced."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

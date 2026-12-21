@@ -1,10 +1,28 @@
 version: 2
 updates:
-  - package-ecosystem: docker
+  - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      docker-updates:
+        update-types:
+          - minor
+          - patch
     ignore:
-      - dependency-name: postgres
+      - dependency-name: "postgres"
         versions:
           - ">= 18.0.0"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      actions-updates:
+        update-types:
+          - minor
+          - patch
